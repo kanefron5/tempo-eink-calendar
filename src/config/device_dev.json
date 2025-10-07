@@ -1,6 +1,61 @@
 {
-    "name": "InkyPi Development",
+    "name": "Tempo",
     "display_type": "mock",
-    "resolution": [800, 480],
-    "orientation": "horizontal"
+    "resolution": [
+        800,
+        480
+    ],
+    "orientation": "vertical",
+    "playlist_config": {
+        "playlists": [
+            {
+                "name": "Default",
+                "start_time": "00:00",
+                "end_time": "24:00",
+                "plugins": [
+                    {
+                        "plugin_id": "calendar",
+                        "name": "Tempo",
+                        "plugin_settings": {
+                            "calendarColors[]": [
+                                "#00ff00"
+                            ],
+                            "calendarURLs[]": [
+                            ],
+                            "viewMode": "listYear",
+                            "language": "en",
+                            "displayWeekends": "true",
+                            "displayEventTime": "true",
+                            "fontSize": "normal"
+                        },
+                        "refresh": {
+                            "interval": 60
+                        },
+                        "latest_refresh_time": "2025-12-01T09:51:08.284254+00:00"
+                    }
+                ],
+                "current_plugin_index": 0
+            }
+        ],
+        "active_playlist": "Default"
+    },
+    "refresh_info": {
+        "refresh_time": "2025-12-01T09:51:08.284254+00:00",
+        "image_hash": "bdf7b9ed8de65106201d01dd6c0ac020771819bd16a098084d5d84d0b7bd6f86",
+        "refresh_type": "Playlist",
+        "plugin_id": "calendar",
+        "playlist": "Default",
+        "plugin_instance": "Tempo"
+    },
+    "inverted_image": null,
+    "log_system_stats": null,
+    "timezone": "Europe/London",
+    "time_format": "12h",
+    "plugin_cycle_interval_seconds": 900,
+    "image_settings": {
+        "saturation": 1.0,
+        "brightness": 1.0,
+        "sharpness": 1.0,
+        "contrast": 1.0
+    }
 }

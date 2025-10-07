@@ -1,0 +1,62 @@
+{
+    "startup": true,
+    "name": "Tempo",
+    "resolution": [
+        800,
+        480
+    ],
+    "orientation": "vertical",
+    "playlist_config": {
+        "playlists": [
+            {
+                "name": "Default",
+                "start_time": "00:00",
+                "end_time": "24:00",
+                "plugins": [
+                    {
+                        "plugin_id": "calendar",
+                        "name": "Tempo",
+                        "plugin_settings": {
+                            "calendarColors[]": [
+                                "#0000ff"
+                            ],
+                            "calendarURLs[]": [
+                            ],
+                            "viewMode": "listYear",
+                            "language": "en-gb",
+                            "displayTitle": "true",
+                            "displayWeekends": "true",
+                            "displayEventTime": "true",
+                            "fontSize": "large"
+                        },
+                        "refresh": {
+                            "interval": 60
+                        },
+                        "latest_refresh_time": "2025-10-08T09:39:52.147715+01:00"
+                    }
+                ],
+                "current_plugin_index": 0
+            }
+        ],
+        "active_playlist": "Default"
+    },
+    "refresh_info": {
+        "refresh_time": "2025-10-08T09:39:52.147715+01:00",
+        "image_hash": "28be4f24faef059dc6f9ae3ff5e36d0525c574b75c089412424a4f42c8f83eeb",
+        "refresh_type": "Playlist",
+        "plugin_id": "calendar",
+        "playlist": "Default",
+        "plugin_instance": "Tempo"
+    },
+    "inverted_image": null,
+    "log_system_stats": null,
+    "timezone": "Europe/London",
+    "time_format": "12h",
+    "plugin_cycle_interval_seconds": 900,
+    "image_settings": {
+        "saturation": 1.0,
+        "brightness": 1.0,
+        "sharpness": 1.0,
+        "contrast": 1.0
+    }
+}
