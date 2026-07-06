@@ -11,6 +11,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+def _file_contains_recurrence_id(filepath):
+    with open(filepath, "r", encoding="utf-8", errors="replace") as f:
+        return any(line.startswith("RECURRENCE-ID") for line in f)
+
+
 def _chunk_file_by_events(filepath, num_chunks=4):
     """Split file into roughly equal chunks, breaking on VEVENT boundaries."""
     file_size = os.path.getsize(filepath)
@@ -138,6 +143,10 @@ def _process_chunk(args):
                 continue
 
             if line.startswith("DTSTART"):
+                if start_year in line or end_year in line:
+                    occurring_in_range = True
+
+            if line.startswith("RECURRENCE-ID"):
                 if start_year in line or end_year in line:
                     occurring_in_range = True
 
@@ -282,6 +291,13 @@ def load_ics_in_date_range(
 
     logging.info(f"Processing events in {path} for date range {start} to {end}")
 
+    # RECURRENCE-ID overrides must be evaluated together with their RRULE master
+    # event. Chunked parsing can split them across workers, so use the grouped
+    # sequential path when overrides are present.
+    if parallel and num_workers > 1 and _file_contains_recurrence_id(path):
+        logging.info("Found recurrence overrides; disabling parallel calendar parsing")
+        parallel = False
+
     if parallel and num_workers > 1:
         # Use parallel processing
         logging.info(f"Using parallel processing with {num_workers} workers")
@@ -318,6 +334,32 @@ def load_ics_in_date_range(
         start_year = str(start.year)
         end_year = str(end.year)
         ev_lines = []
+        recurrence_groups = {}
+
+        def _event_group_key(ev):
+            uid = ev.get("UID")
+            if uid:
+                return uid.to_ical().decode()
+            return ev.to_ical().decode()
+
+        def _iter_matching_events(cal, use_recurrences):
+            if use_recurrences:
+                events = recurring_ical_events.of(cal).between(start, end)
+            else:
+                events = cal.walk()
+
+            for ev in events:
+                if ev.name != "VEVENT":
+                    continue
+
+                dtstart_prop = ev.get("DTSTART")
+                if not dtstart_prop:
+                    continue
+                dtstart = _to_dt(dtstart_prop)
+                in_range = (start <= dtstart <= end)
+
+                if in_range:
+                    yield ev
 
         with open(path, "r", encoding="utf-8", errors="replace") as f:
             for raw in f:
@@ -349,6 +391,10 @@ def load_ics_in_date_range(
                     if start_year in line or end_year in line:
                         occurring_in_range = True
 
+                if line.startswith("RECURRENCE-ID"):
+                    if start_year in line or end_year in line:
+                        occurring_in_range = True
+
                 # Include events with reoccurrences in our date range
                 if line.startswith("RRULE:"):
                     try:
@@ -373,27 +419,33 @@ def load_ics_in_date_range(
                             continue
 
                         # We have a complete VEVENT block -> make a tiny calendar and parse just this one
-                        mini_cal_bytes = _event_block_to_calendar_bytes("\r\n".join(ev_lines), vtimezones)
+                        event_block = "\r\n".join(ev_lines)
+                        mini_cal_bytes = _event_block_to_calendar_bytes(event_block, vtimezones)
                         cal = Calendar.from_ical(mini_cal_bytes)
 
-                        if reoccurring_in_range:
-                            events = recurring_ical_events.of(cal).between(start, end)
-                        else:
-                            events = cal.walk()
-                        # There should be exactly one event component in this tiny calendar
-                        ev = next((c for c in events if c.name == "VEVENT"), None)
+                        ev = next((c for c in cal.walk() if c.name == "VEVENT"), None)
                         if ev is None:
                             continue
 
-                        # Filter by DTSTART (and optionally recurrences note below)
-                        dtstart_prop = ev.get("DTSTART")
-                        if not dtstart_prop:
+                        if ev.get("RRULE") or ev.get("RECURRENCE-ID"):
+                            group = recurrence_groups.setdefault(_event_group_key(ev), [])
+                            group.append((event_block, reoccurring_in_range))
                             continue
-                        dtstart = _to_dt(dtstart_prop)
-                        in_range = (start <= dtstart <= end)
 
-                        if in_range:
+                        for matched_event in _iter_matching_events(cal, False):
                             if return_type == "event":
-                                yield ev
+                                yield matched_event
                             else:
-                                yield _event_to_dict(ev)
+                                yield _event_to_dict(matched_event)
+
+        for group in recurrence_groups.values():
+            event_blocks = [event_block for event_block, _ in group]
+            group_reoccurring = any(reoccurring for _, reoccurring in group)
+            mini_cal_bytes = _event_block_to_calendar_bytes("\r\n".join(event_blocks), vtimezones)
+            cal = Calendar.from_ical(mini_cal_bytes)
+
+            for matched_event in _iter_matching_events(cal, group_reoccurring):
+                if return_type == "event":
+                    yield matched_event
+                else:
+                    yield _event_to_dict(matched_event)
