@@ -144,7 +144,11 @@ class Calendar(BasePlugin):
 
     def fetch_calendar(self, calendar_url, start_range, end_range):
         try:
-            with (urllib.request.urlopen(calendar_url) as response,
+            request = urllib.request.Request(
+                calendar_url,
+                headers={"User-Agent": "TempoEinkCalendar/1.0"},
+            )
+            with (urllib.request.urlopen(request) as response,
                   tempfile.NamedTemporaryFile(delete=True, delete_on_close=False,  suffix=".ics") as tmp_file):
                 logger.info(f"Downloading .ics file at {calendar_url}")
                 shutil.copyfileobj(response, tmp_file)
