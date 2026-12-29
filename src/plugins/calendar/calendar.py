@@ -62,6 +62,7 @@ class Calendar(BasePlugin):
 
         template_params = {
             "view": view,
+            "view_range": {"start": start.date().isoformat(), "end": end.date().isoformat()},
             "events": events,
             "current_dt": current_dt.replace(minute=0, second=0, microsecond=0).isoformat(),
             "timezone": timezone,

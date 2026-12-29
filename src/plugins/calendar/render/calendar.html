@@ -32,7 +32,12 @@
         };
 
         const calendar = new FullCalendar.Calendar(calendarEl, {
+            {% if view in ('listYear', 'listMonth') %}
+            initialView: 'list',
+            visibleRange: {{ view_range | tojson }},
+            {% else %}
             initialView: '{{ view }}',
+            {% endif %}
             events: events,
             now: '{{ current_dt }}',
             timeZone: '{{ timezone }}',
